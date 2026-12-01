@@ -1,4 +1,6 @@
 ﻿@page "/customers"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Components.QuickGrid
 @using assignment2.Data
@@ -11,7 +13,11 @@
 <h1>Index</h1>
 
 <p>
-    <a href="customers/create">Create New</a>
+    <AuthorizeView Roles="Customer">
+        <p>
+            <a href=" ">Create New</a>
+        </p>
+    </AuthorizeView>
 </p>
 
 <QuickGrid Class="table" Items="context.Customers">

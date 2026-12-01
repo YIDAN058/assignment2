@@ -1,4 +1,6 @@
 ﻿@page "/mortgagecases/create"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
 @using assignment2.Data
 @inject IDbContextFactory<assignment2.Data.ApplicationDbContext> DbFactory
