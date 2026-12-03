@@ -1,25 +1,26 @@
-﻿@page "/mortgagecases"
+﻿@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Web
+@page "/mortgagecases"
 @attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Components.QuickGrid
 @using assignment2.Data
-@using assignment2.Data
 @implements IAsyncDisposable
 @inject IDbContextFactory<assignment2.Data.ApplicationDbContext> DbFactory
 
-<PageTitle>Index</PageTitle>
+<PageTitle>Mortgage Cases</PageTitle>
 
-<h1>Index</h1>
+<h1>Mortgage Cases</h1>
 
 <p>
-    <a href="mortgagecases/create">Create New</a>
+    <a class="btn btn-primary" href="mortgagecases/create">Create New</a>
 </p>
 
-<QuickGrid Class="table" Items="context.MortgageCases">
-    <PropertyColumn Property="mortgagecase => mortgagecase.CustomerId" />
-    <PropertyColumn Property="mortgagecase => mortgagecase.Amount" />
-    <PropertyColumn Property="mortgagecase => mortgagecase.Status" />
+<QuickGrid TGridItem="MortgageCase" Class="table" Items="mortgageCases">
+    <PropertyColumn Property="m => m.Customer!.Name" Title="Customer Name" />
+    <PropertyColumn Property="m => m.Amount" Title="Amount" />
+    <PropertyColumn Property="m => m.Status" Title="Status" />
 
     <TemplateColumn Context="mortgagecase">
         <a href="@($"mortgagecases/edit?id={mortgagecase.Id}")">Edit</a> |
@@ -30,10 +31,13 @@
 
 @code {
     private ApplicationDbContext context = default!;
+    private IQueryable<MortgageCase> mortgageCases = default!;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         context = DbFactory.CreateDbContext();
+        mortgageCases = context.MortgageCases.Include(m => m.Customer);
+        await Task.CompletedTask;
     }
 
     public async ValueTask DisposeAsync() => await context.DisposeAsync();

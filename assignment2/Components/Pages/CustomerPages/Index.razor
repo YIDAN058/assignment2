@@ -4,27 +4,22 @@
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Components.QuickGrid
 @using assignment2.Data
-@using assignment2.Data
 @implements IAsyncDisposable
 @inject IDbContextFactory<assignment2.Data.ApplicationDbContext> DbFactory
 
-<PageTitle>Index</PageTitle>
+<PageTitle>Customers</PageTitle>
 
-<h1>Index</h1>
+<h1>Customers</h1>
 
 <p>
-    <AuthorizeView Roles="Customer">
-        <p>
-            <a href=" ">Create New</a>
-        </p>
-    </AuthorizeView>
+    <a class="btn btn-primary" href="customers/create">Create New Customer</a>
 </p>
 
 <QuickGrid Class="table" Items="context.Customers">
-    <PropertyColumn Property="customer => customer.Name" />
-    <PropertyColumn Property="customer => customer.PhoneNumber" />
-    <PropertyColumn Property="customer => customer.Address" />
-    <PropertyColumn Property="customer => customer.Email" />
+    <PropertyColumn Property="customer => customer.Name" Title="Name" />
+    <PropertyColumn Property="customer => customer.PhoneNumber" Title="Phone" />
+    <PropertyColumn Property="customer => customer.Address" Title="Address" />
+    <PropertyColumn Property="customer => customer.Email" Title="Email" />
 
     <TemplateColumn Context="customer">
         <a href="@($"customers/edit?id={customer.Id}")">Edit</a> |
