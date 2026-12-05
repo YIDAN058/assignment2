@@ -1,0 +1,87 @@
+﻿@page "/myprofile"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Components.Authorization
+@using assignment2.Data
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.JSInterop
+@inject UserManager<ApplicationUser> UserManager
+@inject IDbContextFactory<assignment2.Data.ApplicationDbContext> DbFactory
+@inject AuthenticationStateProvider AuthProvider
+@inject IJSRuntime JSRuntime
+
+<h3>My Personal Information</h3>
+
+@if (customer != null)
+{
+    <div class="card" style="max-width: 500px;">
+        <div class="card-body">
+            <EditForm Model="customer" OnValidSubmit="SaveProfile" FormName="ProfileForm">
+                <DataAnnotationsValidator />
+
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input class="form-control" value="@customer.Email" disabled />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Name</label>
+                    <InputText @bind-Value="customer.Name" class="form-control" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Phone Number</label>
+                    <InputText @bind-Value="customer.PhoneNumber" class="form-control" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Address</label>
+                    <InputText @bind-Value="customer.Address" class="form-control" />
+                </div>
+
+                <button type="submit" class="btn btn-success">Save Changes</button>
+            </EditForm>
+        </div>
+    </div>
+}
+else
+{
+    <div class="alert alert-warning mt-3">
+        No profile found for this account. Please contact support.
+    </div>
+}
+
+@code {
+    private Customer? customer;
+    private ApplicationDbContext context = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        context = DbFactory.CreateDbContext();
+
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+
+        if (user != null)
+        {
+            customer = await context.Customers.FirstOrDefaultAsync(c => c.Email == user.Email);
+
+            if (customer == null)
+            {
+                customer = new Customer { Email = user.Email, Name = "New Customer" };
+                context.Customers.Add(customer);
+                await context.SaveChangesAsync();
+            }
+        }
+    }
+
+    private async Task SaveProfile()
+    {
+        if (customer != null)
+        {
+            context.Customers.Update(customer);
+            await context.SaveChangesAsync();
+        }
+    }
+}

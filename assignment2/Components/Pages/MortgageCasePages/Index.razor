@@ -13,9 +13,11 @@
 
 <h1>Mortgage Cases</h1>
 
-<p>
-    <a class="btn btn-primary" href="mortgagecases/create">Create New</a>
-</p>
+<AuthorizeView Roles="Customer">
+    <p>
+        <a class="btn btn-primary" href="mortgagecases/create">Create New</a>
+    </p>
+</AuthorizeView>
 
 <QuickGrid TGridItem="MortgageCase" Class="table" Items="mortgageCases">
     <PropertyColumn Property="m => m.Customer!.Name" Title="Customer Name" />
@@ -23,9 +25,19 @@
     <PropertyColumn Property="m => m.Status" Title="Status" />
 
     <TemplateColumn Context="mortgagecase">
-        <a href="@($"mortgagecases/edit?id={mortgagecase.Id}")">Edit</a> |
-        <a href="@($"mortgagecases/details?id={mortgagecase.Id}")">Details</a> |
-        <a href="@($"mortgagecases/delete?id={mortgagecase.Id}")">Delete</a>
+        <AuthorizeView Roles="Staff, Admin">
+            <Authorized>
+                <a class="btn btn-sm btn-warning me-2" href="@($"mortgagecases/edit?id={mortgagecase.Id}")">Approve / Edit</a>
+            </Authorized>
+        </AuthorizeView>
+
+        <a href="@($"mortgagecases/details?id={mortgagecase.Id}")">Details</a>
+
+        <AuthorizeView Roles="Staff, Admin">
+            <Authorized>
+                | <a href="@($"mortgagecases/delete?id={mortgagecase.Id}")">Delete</a>
+            </Authorized>
+        </AuthorizeView>
     </TemplateColumn>
 </QuickGrid>
 

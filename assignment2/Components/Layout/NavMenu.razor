@@ -18,14 +18,16 @@
             </NavLink>
         </div>
 
-        <AuthorizeView>
+        <AuthorizeView Context="outerContext">
             <Authorized>
 
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="customers">
-                        <span class="bi bi-people-fill-nav-menu" aria-hidden="true"></span> Customers
-                    </NavLink>
-                </div>
+                <AuthorizeView Roles="Staff, Admin" Context="roleContext">
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="customers">
+                            <span class="bi bi-people-fill-nav-menu" aria-hidden="true"></span> Customers
+                        </NavLink>
+                    </div>
+                </AuthorizeView>
 
                 <div class="nav-item px-3">
                     <NavLink class="nav-link" href="mortgagecases">

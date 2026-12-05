@@ -1,4 +1,6 @@
 ﻿@page "/"
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
 
 <PageTitle>Mortgage Management</PageTitle>
 
@@ -6,5 +8,31 @@
     <h2 class="fw-bold">Enterprise Mortgage Portal</h2>
     <p class="lead">An enterprise solution for managing clients and mortgage applications.</p>
     <hr class="my-4" />
-    <p class="fst-italic">Please log in or register to manage your mortgage applications.</p>
+
+    <AuthorizeView>
+        <Authorized>
+            <div class="card mx-auto mt-4 shadow-sm" style="max-width: 500px;">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">User Dashboard</h4>
+                </div>
+                <div class="card-body text-start">
+                    <p class="fs-5">Welcome back, <strong>@context.User.Identity?.Name</strong>!</p>
+                    <p class="text-muted">You are successfully logged in to the Enterprise Mortgage Portal.</p>
+
+                    <hr />
+                    <div class="d-grid">
+                        <a href="myprofile" class="btn btn-primary">Update My Profile</a>
+                    </div>
+                </div>
+                <div class="card-footer text-muted">
+                    <small>Need help? Contact IT Support: bj03hl@student.sunderland.ac.uk</small>
+                </div>
+            </div>
+        </Authorized>
+
+        <NotAuthorized>
+            <p class="fst-italic mt-4">Please log in or register to manage your mortgage applications.</p>
+            <a class="btn btn-primary btn-lg mt-2" href="Account/Login">Log In Now</a>
+        </NotAuthorized>
+    </AuthorizeView>
 </div>
