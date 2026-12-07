@@ -1,0 +1,75 @@
+﻿@page "/mystaffprofile"
+@attribute [Authorize(Roles = "Staff, Admin")]
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Components.Authorization
+@using assignment2.Data
+@using Microsoft.EntityFrameworkCore
+@inject UserManager<ApplicationUser> UserManager
+@inject IDbContextFactory<assignment2.Data.ApplicationDbContext> DbFactory
+@inject AuthenticationStateProvider AuthProvider
+
+<h3>My Staff Information</h3>
+
+@if (staffProfile != null)
+{
+    <div class="card shadow-lg border-0 mx-auto mt-4" style="max-width: 600px; border-radius: 15px;">
+        <div class="card-header bg-warning text-dark" style="border-radius: 15px 15px 0 0;">
+            <h4 class="mb-0">Staff Profile</h4>
+        </div>
+        <div class="card-body p-4">
+            <EditForm Model="staffProfile" OnValidSubmit="SaveProfile" FormName="StaffProfileForm">
+                <DataAnnotationsValidator />
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input class="form-control" value="@staffProfile.Email" disabled />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Full Name</label>
+                    <InputText @bind-Value="staffProfile.FullName" class="form-control" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Department</label>
+                    <InputText @bind-Value="staffProfile.Department" class="form-control" />
+                </div>
+                <button type="submit" class="btn btn-warning w-100 rounded-pill shadow-sm mt-3">Save Staff Changes</button>
+            </EditForm>
+        </div>
+    </div>
+}
+else
+{
+    <div class="alert alert-warning mt-3">Loading...</div>
+}
+
+@code {
+    private StaffProfile? staffProfile;
+    private ApplicationDbContext context = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        context = DbFactory.CreateDbContext();
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+
+        if (user != null)
+        {
+            staffProfile = await context.StaffProfiles.FirstOrDefaultAsync(s => s.Email == user.Email);
+            if (staffProfile == null)
+            {
+                staffProfile = new StaffProfile { Email = user.Email, FullName = "New Staff" };
+                context.StaffProfiles.Add(staffProfile);
+                await context.SaveChangesAsync();
+            }
+        }
+    }
+
+    private async Task SaveProfile()
+    {
+        if (staffProfile != null)
+        {
+            context.StaffProfiles.Update(staffProfile);
+            await context.SaveChangesAsync();
+        }
+    }
+}

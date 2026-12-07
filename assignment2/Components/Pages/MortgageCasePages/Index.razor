@@ -19,15 +19,30 @@
     </p>
 </AuthorizeView>
 
-<QuickGrid TGridItem="MortgageCase" Class="table" Items="mortgageCases">
+<QuickGrid Class="table table-striped table-hover table-bordered shadow-sm" Items="mortgageCases">
     <PropertyColumn Property="m => m.Customer!.Name" Title="Customer Name" />
     <PropertyColumn Property="m => m.Amount" Title="Amount" />
-    <PropertyColumn Property="m => m.Status" Title="Status" />
+
+    <TemplateColumn Title="Status" Context="m">
+        @if (m.Status == "Approved")
+        {
+            <span class="badge bg-success">Approved</span>
+        }
+        else if (m.Status == "Pending")
+        {
+            <span class="badge bg-warning text-dark">Pending</span>
+        }
+        else
+        {
+            <span class="badge bg-danger">@m.Status</span>
+        }
+    </TemplateColumn>
 
     <TemplateColumn Context="mortgagecase">
+
         <AuthorizeView Roles="Staff, Admin">
             <Authorized>
-                <a class="btn btn-sm btn-warning me-2" href="@($"mortgagecases/edit?id={mortgagecase.Id}")">Approve / Edit</a>
+                <a class="btn btn-sm btn-warning me-2" href="@($" mortgagecases /edit?id ={mortgagecase.Id}")">Approve / Edit</a>
             </Authorized>
         </AuthorizeView>
 

@@ -9,20 +9,46 @@
     <p class="lead">An enterprise solution for managing clients and mortgage applications.</p>
     <hr class="my-4" />
 
-    <AuthorizeView>
+    <AuthorizeView Context="mainContext">
         <Authorized>
             <div class="card mx-auto mt-4 shadow-sm" style="max-width: 500px;">
                 <div class="card-header bg-primary text-white">
                     <h4 class="mb-0">User Dashboard</h4>
                 </div>
                 <div class="card-body text-start">
-                    <p class="fs-5">Welcome back, <strong>@context.User.Identity?.Name</strong>!</p>
-                    <p class="text-muted">You are successfully logged in to the Enterprise Mortgage Portal.</p>
+                    <p class="fs-5">Welcome back, <strong>@mainContext.User.Identity?.Name</strong>!</p>
+                    <p class="text-white bg-secondary p-2 rounded mt-2">
+                        Current Role:
+                        @if (mainContext.User.IsInRole("Staff") || mainContext.User.IsInRole("Admin"))
+                        {
+                            <span>Staff / Admin</span>
+                        }
+                        else if (mainContext.User.IsInRole("Customer"))
+                        {
+                            <span>Customer</span>
+                        }
+                        else
+                        {
+                            <span>Unassigned</span>
+                        }
+                    </p>
 
                     <hr />
-                    <div class="d-grid">
-                        <a href="myprofile" class="btn btn-primary">Update My Profile</a>
-                    </div>
+                    <div class="d-grid gap-2">
+
+    <AuthorizeView Roles="Customer" Context="customerContext">
+        <Authorized>
+            <a href="myprofile" class="btn btn-primary">Update Customer Profile</a >
+        </Authorized>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Staff, Admin" Context="staffContext">
+        <Authorized>
+            <a href="mystaffprofile" class="btn btn-warning">Update Staff Profile</a >
+        </Authorized>
+    </AuthorizeView>
+</div>
+
                 </div>
                 <div class="card-footer text-muted">
                     <small>Need help? Contact IT Support: bj03hl@student.sunderland.ac.uk</small>

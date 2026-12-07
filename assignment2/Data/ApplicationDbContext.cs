@@ -7,5 +7,6 @@ namespace assignment2.Data
     {
         public DbSet<Customer> Customers { get; set; }
         public DbSet<MortgageCase> MortgageCases { get; set; }
+        public DbSet<StaffProfile> StaffProfiles { get; set; }
     }
 }
