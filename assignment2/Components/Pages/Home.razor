@@ -11,9 +11,9 @@
 
     <AuthorizeView Context="mainContext">
         <Authorized>
-            <div class="card mx-auto mt-4 shadow-sm" style="max-width: 500px;">
+            <div class="card mx-auto mt-4 shadow-lg border-0" style="max-width: 500px; border-radius: 15px;">
                 <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0">User Dashboard</h4>
+                    <h4 class="mb-0"><i class="bi bi-speedometer2 me-2"></i>User Dashboard</h4>
                 </div>
                 <div class="card-body text-start">
                     <p class="fs-5">Welcome back, <strong>@mainContext.User.Identity?.Name</strong>!</p>
