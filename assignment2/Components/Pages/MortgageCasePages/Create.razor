@@ -3,6 +3,10 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
 @using assignment2.Data
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Components.Authorization
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthProvider
 @inject IDbContextFactory<assignment2.Data.ApplicationDbContext> DbFactory
 @inject NavigationManager NavigationManager
 
@@ -11,10 +15,16 @@
 <h1>Create</h1>
 
 <h2>MortgageCase</h2>
+@if (!hasCustomerProfile)
+{
+    <div class="alert alert-warning">
+        Please update and save your customer profile before creating a mortgage case.
+    </div>
+}
 <hr />
 <div class="row">
     <div class="col-md-4">
-        <EditForm method="post" Model="MortgageCase" OnValidSubmit="AddMortgageCase" FormName="create" Enhance>
+        <EditForm method="post" Model="MortgageCase" OnValidSubmit="AddMortgageCase">
             <DataAnnotationsValidator />
             <ValidationSummary class="text-danger" role="alert"/>
             <div class="mb-3">
@@ -41,7 +51,10 @@
                 <InputText id="status" @bind-Value="MortgageCase.Status" class="form-control" /> 
                 <ValidationMessage For="() => MortgageCase.Status" class="text-danger" /> 
             </div>        
-            <button type="submit" class="btn btn-primary">Create</button>
+            @if (hasCustomerProfile)
+            {
+                <button type="submit" class="btn btn-primary">Create</button>
+            }
         </EditForm>
     </div>
 </div>
@@ -51,18 +64,40 @@
 </div>
 
 @code {
+    private bool hasCustomerProfile = true;
     [SupplyParameterFromForm]
     private MortgageCase MortgageCase { get; set; } = new();
 	private List<Customer>? customers;
+
     protected override async Task OnInitializedAsync()
     {
-		using var context = DbFactory.CreateDbContext();
-		customers = await context.Customers.ToListAsync();
-	}
+        using var context = DbFactory.CreateDbContext();
+
+        customers = await context.Customers.ToListAsync();
+
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+
+        if (user != null)
+        {
+            if (await UserManager.IsInRoleAsync(user, "Staff") || await UserManager.IsInRoleAsync(user, "Admin"))
+            {
+                hasCustomerProfile = true;
+            }
+            else
+            {
+                hasCustomerProfile = await context.Customers.AnyAsync(c => c.Email == user.Email);
+            }
+        }
+    }
 
     // To protect from overposting attacks, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
     private async Task AddMortgageCase()
     {
+        if (!hasCustomerProfile)
+        {
+            return;
+        }
         using var context = DbFactory.CreateDbContext();
         context.MortgageCases.Add(MortgageCase);
         await context.SaveChangesAsync();

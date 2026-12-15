@@ -1,17 +1,26 @@
 ﻿@page "/myprofile"
 @attribute [Authorize]
+@rendermode InteractiveServer
+
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.Components.Authorization
 @using assignment2.Data
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.JSInterop
+
 @inject UserManager<ApplicationUser> UserManager
 @inject IDbContextFactory<assignment2.Data.ApplicationDbContext> DbFactory
 @inject AuthenticationStateProvider AuthProvider
 @inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
 
 <h3>My Personal Information</h3>
+
+@if (saved)
+{
+    <div class="alert alert-success">Profile saved successfully.</div>
+}
 
 @if (customer != null)
 {
@@ -30,17 +39,17 @@
 
                 <div class="mb-3">
                     <label class="form-label">Name</label>
-                    <InputText @bind-Value="customer.Name" class="form-control" />
+                    <InputText @bind-Value="inputName" class="form-control" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label">Phone Number</label>
-                    <InputText @bind-Value="customer.PhoneNumber" class="form-control" />
+                    <InputText @bind-Value="inputPhone" class="form-control" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label">Address</label>
-                    <InputText @bind-Value="customer.Address" class="form-control" />
+                    <InputText @bind-Value="inputAddress" class="form-control" />
                 </div>
 
                 <button type="submit" class="btn btn-success w-100 rounded-pill shadow-sm mt-3">Save Changes</button>
@@ -56,35 +65,69 @@ else
 }
 
 @code {
+    private string inputName = "";
+    private string inputPhone = "";
+    private string inputAddress = "";
+
     private Customer? customer;
-    private ApplicationDbContext context = default!;
+    private bool saved = false;
 
     protected override async Task OnInitializedAsync()
     {
-        context = DbFactory.CreateDbContext();
+        await LoadProfile();
+    }
 
+    private async Task LoadProfile()
+    {
+        using var context = DbFactory.CreateDbContext();
         var authState = await AuthProvider.GetAuthenticationStateAsync();
         var user = await UserManager.GetUserAsync(authState.User);
 
         if (user != null)
         {
-            customer = await context.Customers.FirstOrDefaultAsync(c => c.Email == user.Email);
+            customer = await context.Customers
+                .FirstOrDefaultAsync(c => c.Email == user.Email);
 
             if (customer == null)
             {
-                customer = new Customer { Email = user.Email, Name = "New Customer" };
+                customer = new Customer
+                {
+                    Email = user.Email,
+                    Name = "New Customer",
+                    PhoneNumber = "",
+                    Address = ""
+                };
                 context.Customers.Add(customer);
                 await context.SaveChangesAsync();
             }
+            inputName = customer.Name;
+            inputPhone = customer.PhoneNumber;
+            inputAddress = customer.Address;
         }
     }
 
     private async Task SaveProfile()
     {
-        if (customer != null)
-        {
-            context.Customers.Update(customer);
-            await context.SaveChangesAsync();
-        }
+        if (customer == null) return;
+
+        using var context = DbFactory.CreateDbContext();
+
+        var dbCustomer = await context.Customers
+            .FirstOrDefaultAsync(c => c.Id == customer.Id);
+
+        if (dbCustomer == null) return;
+
+        dbCustomer.Name = inputName;
+        dbCustomer.PhoneNumber = inputPhone;
+        dbCustomer.Address = inputAddress;
+
+        await context.SaveChangesAsync();
+
+        customer = dbCustomer;
+        saved = true;
+
+        inputName = customer.Name;
+        inputPhone = customer.PhoneNumber;
+        inputAddress = customer.Address;
     }
 }
