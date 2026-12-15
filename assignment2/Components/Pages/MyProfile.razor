@@ -1,18 +1,16 @@
 ﻿@page "/myprofile"
 @attribute [Authorize]
-@rendermode InteractiveServer
 
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.Components.Authorization
 @using assignment2.Data
 @using Microsoft.EntityFrameworkCore
-@using Microsoft.JSInterop
 
+@inject IHttpContextAccessor HttpContextAccessor
 @inject UserManager<ApplicationUser> UserManager
 @inject IDbContextFactory<assignment2.Data.ApplicationDbContext> DbFactory
 @inject AuthenticationStateProvider AuthProvider
-@inject IJSRuntime JSRuntime
 @inject NavigationManager NavigationManager
 
 <h3>My Personal Information</h3>
@@ -29,8 +27,8 @@
             <h4 class="mb-0">Personal Profile</h4>
         </div>
         <div class="card-body p-4">
-            <EditForm Model="customer" OnValidSubmit="SaveProfile" FormName="ProfileForm">
-                <DataAnnotationsValidator />
+            <form method="post" @formname="profileForm">
+                <AntiforgeryToken />
 
                 <div class="mb-3">
                     <label class="form-label">Email</label>
@@ -39,21 +37,21 @@
 
                 <div class="mb-3">
                     <label class="form-label">Name</label>
-                    <InputText @bind-Value="inputName" class="form-control" />
+                    <input class="form-control" name="Name" value="@customer.Name" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label">Phone Number</label>
-                    <InputText @bind-Value="inputPhone" class="form-control" />
+                    <input class="form-control" name="PhoneNumber" value="@customer.PhoneNumber" />
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label">Address</label>
-                    <InputText @bind-Value="inputAddress" class="form-control" />
+                    <input class="form-control" name="Address" value="@customer.Address" />
                 </div>
 
                 <button type="submit" class="btn btn-success w-100 rounded-pill shadow-sm mt-3">Save Changes</button>
-            </EditForm>
+            </form>
         </div>
     </div>
 }
@@ -65,16 +63,42 @@ else
 }
 
 @code {
-    private string inputName = "";
-    private string inputPhone = "";
-    private string inputAddress = "";
-
     private Customer? customer;
     private bool saved = false;
 
     protected override async Task OnInitializedAsync()
     {
         await LoadProfile();
+
+        var httpContext = HttpContextAccessor.HttpContext;
+
+        if (httpContext != null && HttpMethods.IsPost(httpContext.Request.Method))
+        {
+            var form = await httpContext.Request.ReadFormAsync();
+
+            var name = form["Name"].ToString();
+            var phone = form["PhoneNumber"].ToString();
+            var address = form["Address"].ToString();
+
+            if (customer != null)
+            {
+                using var context = DbFactory.CreateDbContext();
+                var dbCustomer = await context.Customers
+                    .FirstOrDefaultAsync(c => c.Id == customer.Id);
+
+                if (dbCustomer != null)
+                {
+                    dbCustomer.Name = name;
+                    dbCustomer.PhoneNumber = phone;
+                    dbCustomer.Address = address;
+
+                    await context.SaveChangesAsync();
+
+                    customer = dbCustomer;
+                    saved = true;
+                }
+            }
+        }
     }
 
     private async Task LoadProfile()
@@ -100,34 +124,6 @@ else
                 context.Customers.Add(customer);
                 await context.SaveChangesAsync();
             }
-            inputName = customer.Name;
-            inputPhone = customer.PhoneNumber;
-            inputAddress = customer.Address;
         }
-    }
-
-    private async Task SaveProfile()
-    {
-        if (customer == null) return;
-
-        using var context = DbFactory.CreateDbContext();
-
-        var dbCustomer = await context.Customers
-            .FirstOrDefaultAsync(c => c.Id == customer.Id);
-
-        if (dbCustomer == null) return;
-
-        dbCustomer.Name = inputName;
-        dbCustomer.PhoneNumber = inputPhone;
-        dbCustomer.Address = inputAddress;
-
-        await context.SaveChangesAsync();
-
-        customer = dbCustomer;
-        saved = true;
-
-        inputName = customer.Name;
-        inputPhone = customer.PhoneNumber;
-        inputAddress = customer.Address;
     }
 }

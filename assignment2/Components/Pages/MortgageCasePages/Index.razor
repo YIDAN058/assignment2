@@ -1,13 +1,17 @@
 ﻿@using Microsoft.AspNetCore.Components
 @using Microsoft.AspNetCore.Components.Web
+@using System
 @page "/mortgagecases"
 @attribute [Authorize]
+@using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Components.QuickGrid
 @using assignment2.Data
 @implements IAsyncDisposable
 @inject IDbContextFactory<assignment2.Data.ApplicationDbContext> DbFactory
+@inject UserManager<ApplicationUser> UserManager
+@inject AuthenticationStateProvider AuthProvider
 
 <PageTitle>Mortgage Cases</PageTitle>
 
@@ -42,7 +46,7 @@
 
         <AuthorizeView Roles="Staff, Admin">
             <Authorized>
-                <a class="btn btn-sm btn-warning me-2" href="@($" mortgagecases /edit?id ={mortgagecase.Id}")">Approve / Edit</a>
+                <a class="btn btn-sm btn-warning me-2" href="@($"mortgagecases/edit?id={mortgagecase.Id}")">Approve / Edit</a>
             </Authorized>
         </AuthorizeView>
 
@@ -63,9 +67,39 @@
     protected override async Task OnInitializedAsync()
     {
         context = DbFactory.CreateDbContext();
-        mortgageCases = context.MortgageCases.Include(m => m.Customer);
+
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        var user = await UserManager.GetUserAsync(authState.User);
+
+        if (user != null && await UserManager.IsInRoleAsync(user, "Customer"))
+        {
+            var customer = await context.Customers
+                .FirstOrDefaultAsync(c => c.Email == user.Email);
+
+            if (customer != null)
+            {
+                mortgageCases = context.MortgageCases
+                    .Include(m => m.Customer)
+                    .Where(m => m.CustomerId == customer.Id);
+            }
+            else
+            {
+                mortgageCases = Enumerable.Empty<MortgageCase>().AsQueryable();
+            }
+        }
+        else
+        {
+            mortgageCases = context.MortgageCases.Include(m => m.Customer);
+        }
+
         await Task.CompletedTask;
     }
 
-    public async ValueTask DisposeAsync() => await context.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        if (context != null)
+        {
+            await context.DisposeAsync();
+        }
+    }
 }
