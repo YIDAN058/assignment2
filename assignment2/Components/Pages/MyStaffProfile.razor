@@ -8,8 +8,14 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject IDbContextFactory<assignment2.Data.ApplicationDbContext> DbFactory
 @inject AuthenticationStateProvider AuthProvider
+@inject IHttpContextAccessor HttpContextAccessor
 
 <h3>My Staff Information</h3>
+
+@if (saved)
+{
+    <div class="alert alert-success">Staff profile saved successfully.</div>
+}
 
 @if (staffProfile != null)
 {
@@ -18,22 +24,26 @@
             <h4 class="mb-0">Staff Profile</h4>
         </div>
         <div class="card-body p-4">
-            <EditForm Model="staffProfile" OnValidSubmit="SaveProfile" FormName="StaffProfileForm">
-                <DataAnnotationsValidator />
+            <form method="post" @formname="staffProfileForm">
+                <AntiforgeryToken />
+
                 <div class="mb-3">
                     <label class="form-label">Email</label>
                     <input class="form-control" value="@staffProfile.Email" disabled />
                 </div>
+
                 <div class="mb-3">
                     <label class="form-label">Full Name</label>
-                    <InputText @bind-Value="staffProfile.FullName" class="form-control" />
+                    <input class="form-control" name="FullName" value="@staffProfile.FullName" />
                 </div>
+
                 <div class="mb-3">
                     <label class="form-label">Department</label>
-                    <InputText @bind-Value="staffProfile.Department" class="form-control" />
+                    <input class="form-control" name="Department" value="@staffProfile.Department" />
                 </div>
+
                 <button type="submit" class="btn btn-warning w-100 rounded-pill shadow-sm mt-3">Save Staff Changes</button>
-            </EditForm>
+            </form>
         </div>
     </div>
 }
@@ -44,32 +54,56 @@ else
 
 @code {
     private StaffProfile? staffProfile;
-    private ApplicationDbContext context = default!;
+    private bool saved = false;
 
     protected override async Task OnInitializedAsync()
     {
-        context = DbFactory.CreateDbContext();
+        using var context = DbFactory.CreateDbContext();
+
         var authState = await AuthProvider.GetAuthenticationStateAsync();
         var user = await UserManager.GetUserAsync(authState.User);
 
         if (user != null)
         {
-            staffProfile = await context.StaffProfiles.FirstOrDefaultAsync(s => s.Email == user.Email);
+            staffProfile = await context.StaffProfiles
+                .FirstOrDefaultAsync(s => s.Email == user.Email);
+
             if (staffProfile == null)
             {
-                staffProfile = new StaffProfile { Email = user.Email, FullName = "New Staff" };
+                staffProfile = new StaffProfile
+                {
+                    Email = user.Email,
+                    FullName = "New Staff",
+                    Department = ""
+                };
                 context.StaffProfiles.Add(staffProfile);
                 await context.SaveChangesAsync();
             }
         }
-    }
 
-    private async Task SaveProfile()
-    {
-        if (staffProfile != null)
+        var httpContext = HttpContextAccessor.HttpContext;
+        if (httpContext != null && HttpMethods.IsPost(httpContext.Request.Method))
         {
-            context.StaffProfiles.Update(staffProfile);
-            await context.SaveChangesAsync();
+            var form = await httpContext.Request.ReadFormAsync();
+            var fullName = form["FullName"].ToString();
+            var department = form["Department"].ToString();
+
+            if (staffProfile != null)
+            {
+                using var saveContext = DbFactory.CreateDbContext();
+                var dbStaff = await saveContext.StaffProfiles
+                    .FirstOrDefaultAsync(s => s.Id == staffProfile.Id);
+
+                if (dbStaff != null)
+                {
+                    dbStaff.FullName = fullName;
+                    dbStaff.Department = department;
+                    await saveContext.SaveChangesAsync();
+
+                    staffProfile = dbStaff;
+                    saved = true;
+                }
+            }
         }
     }
 }
