@@ -24,10 +24,10 @@ namespace assignment2.Tests
         }
 
         [Fact]
-        public void CustomerId_ShouldSetCorrectly()
+        public void Customer_Email_ShouldBeStored()
         {
-            var mortgage = new MortgageCase { CustomerId = 5 };
-            Assert.Equal(5, mortgage.CustomerId);
+            var customer = new Customer { Email = "test@example.com", Name = "Test" };
+            Assert.Equal("test@example.com", customer.Email);
         }
 
     }
