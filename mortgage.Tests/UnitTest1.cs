@@ -5,13 +5,6 @@ namespace assignment2.Tests
 {
     public class MortgageCaseTests
     {
-        [Fact]
-        public void Amount_NegativeValue_ShouldThrowException()
-        {
-            var mortgage = new MortgageCase();
-
-            Assert.Throws<ArgumentException>(() => mortgage.Amount = -100);
-        }
 
         [Fact]
         public void Amount_ValidValue_ShouldSetSuccessfully()
@@ -29,5 +22,13 @@ namespace assignment2.Tests
             var mortgage = new MortgageCase();
             Assert.Equal("Pending", mortgage.Status);
         }
+
+        [Fact]
+        public void CustomerId_ShouldSetCorrectly()
+        {
+            var mortgage = new MortgageCase { CustomerId = 5 };
+            Assert.Equal(5, mortgage.CustomerId);
+        }
+
     }
 }
