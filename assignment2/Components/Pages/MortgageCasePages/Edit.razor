@@ -1,5 +1,5 @@
 ﻿@page "/mortgagecases/edit"
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Staff, Admin")]
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
 @using assignment2.Data
@@ -35,9 +35,8 @@ else
                 <input type="hidden" name="MortgageCase.Id" value="@MortgageCase.Id" />
 
                 <div class="mb-3">
-                    <label for="customerid" class="form-label">CustomerId:</label>
-                    <InputNumber id="customerid" @bind-Value="MortgageCase.CustomerId" class="form-control" />
-                    <ValidationMessage For="() => MortgageCase.CustomerId" class="text-danger" />
+                    <label class="form-label">Customer:</label>
+                    <input type="text" class="form-control" value="Customer #@MortgageCase.CustomerId" readonly />
                 </div>
 
                 <div class="mb-3">
@@ -55,7 +54,7 @@ else
                         <option value="Closed">Closed</option>
                     </InputSelect>
                     <ValidationMessage For="() => MortgageCase.Status" class="text-danger" />
-                    <div class="form-text">Allowed transitions: Pending → Approved/Rejected; Approved/Rejected → Closed.</div>
+
                 </div>
 
                 <button type="submit" class="btn btn-primary">Save</button>
@@ -90,6 +89,7 @@ else
 
     private async Task UpdateMortgageCase()
     {
+        errorMessage = null;
         if (MortgageCase is null) return;
 
         if (!MortgageValidator.IsValidAmount(MortgageCase.Amount))
@@ -106,6 +106,8 @@ else
             NavigationManager.NavigateTo("notfound");
             return;
         }
+
+        MortgageCase.CustomerId = original.CustomerId;
 
         if (!MortgageValidator.IsValidTransition(original.Status, MortgageCase.Status))
         {

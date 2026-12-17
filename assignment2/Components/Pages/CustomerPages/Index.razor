@@ -1,6 +1,5 @@
 ﻿@page "/customers"
 @attribute [Authorize(Roles = "Staff, Admin")]
-@attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
 @using Microsoft.AspNetCore.Components.QuickGrid
@@ -16,21 +15,27 @@
     <a class="btn btn-primary" href="customers/create">Create New Customer</a>
 </p>
 
-<QuickGrid Class="table table-striped table-hover table-bordered shadow-sm" Items="context.Customers">
+<QuickGrid Class="table table-striped table-hover table-bordered shadow-sm"
+           Items="context.Customers"
+           Pagination="@pagination">
+    <PropertyColumn Property="customer => customer.Id" Title="ID" />
     <PropertyColumn Property="customer => customer.Name" Title="Name" />
     <PropertyColumn Property="customer => customer.PhoneNumber" Title="Phone" />
     <PropertyColumn Property="customer => customer.Address" Title="Address" />
     <PropertyColumn Property="customer => customer.Email" Title="Email" />
 
     <TemplateColumn Context="customer">
-        <a href="@($"customers/edit?id={customer.Id}")">Edit</a> |
-        <a href="@($"customers/details?id={customer.Id}")">Details</a> |
-        <a href="@($"customers/delete?id={customer.Id}")">Delete</a>
+        <a href="@($"/customers/edit?id={customer.Id}")">Edit</a> |
+        <a href="@($"/customers/details?id={customer.Id}")">Details</a> |
+        <a href="@($"/customers/delete?id={customer.Id}")">Delete</a>
     </TemplateColumn>
 </QuickGrid>
 
+<Paginator State="pagination" />
+
 @code {
     private ApplicationDbContext context = default!;
+    private readonly PaginationState pagination = new() { ItemsPerPage = 10 };
 
     protected override void OnInitialized()
     {
