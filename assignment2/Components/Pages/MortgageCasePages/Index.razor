@@ -19,11 +19,13 @@
 
 <AuthorizeView Roles="Customer">
     <p>
-        <a class="btn btn-primary" href="mortgagecases/create">Create New</a>
+        <a class="btn btn-primary" href="/mortgagecases/create">Create New</a>
     </p>
 </AuthorizeView>
 
-<QuickGrid Class="table table-striped table-hover table-bordered shadow-sm" Items="mortgageCases">
+<QuickGrid Class="table table-striped table-hover table-bordered shadow-sm"
+           Items="mortgageCases"
+           Pagination="@pagination">
     <PropertyColumn Property="m => m.Customer!.Name" Title="Customer Name" />
     <PropertyColumn Property="m => m.Amount" Title="Amount" />
 
@@ -43,26 +45,28 @@
     </TemplateColumn>
 
     <TemplateColumn Context="mortgagecase">
-
         <AuthorizeView Roles="Staff, Admin">
             <Authorized>
-                <a class="btn btn-sm btn-warning me-2" href="@($"mortgagecases/edit?id={mortgagecase.Id}")">Approve / Edit</a>
+                <a class="btn btn-sm btn-warning me-2" href="@($"/mortgagecases/edit?id={mortgagecase.Id}")">Approve / Edit</a>
             </Authorized>
         </AuthorizeView>
 
-        <a href="@($"mortgagecases/details?id={mortgagecase.Id}")">Details</a>
+        <a href="@($"/mortgagecases/details?id={mortgagecase.Id}")">Details</a>
 
         <AuthorizeView Roles="Staff, Admin">
             <Authorized>
-                | <a href="@($"mortgagecases/delete?id={mortgagecase.Id}")">Delete</a>
+                | <a href="@($"/mortgagecases/delete?id={mortgagecase.Id}")">Delete</a>
             </Authorized>
         </AuthorizeView>
     </TemplateColumn>
 </QuickGrid>
 
+<Paginator State="pagination" />
+
 @code {
     private ApplicationDbContext context = default!;
     private IQueryable<MortgageCase> mortgageCases = default!;
+    private readonly PaginationState pagination = new() { ItemsPerPage = 10 };
 
     protected override async Task OnInitializedAsync()
     {

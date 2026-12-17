@@ -46,7 +46,15 @@ namespace Microsoft.AspNetCore.Routing
                 [FromForm] string returnUrl) =>
             {
                 await signInManager.SignOutAsync();
-                return TypedResults.LocalRedirect($"~/{returnUrl}");
+                await signInManager.SignOutAsync();
+
+                if (string.IsNullOrWhiteSpace(returnUrl))
+                {
+                    return TypedResults.LocalRedirect("~/");
+                }
+
+                var normalized = returnUrl.StartsWith("/") ? returnUrl : "/" + returnUrl;
+                return TypedResults.LocalRedirect($"~{normalized}");
             });
 
             var manageGroup = accountGroup.MapGroup("/Manage").RequireAuthorization();

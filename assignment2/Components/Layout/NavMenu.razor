@@ -3,7 +3,7 @@
 
 <div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
-        <a class="navbar-brand" href="">Mortgage Portal</a>
+        <a class="navbar-brand" href="/">Mortgage Portal</a>
     </div>
 </div>
 
@@ -13,7 +13,7 @@
     <nav class="flex-column">
 
         <div class="nav-item px-3">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+            <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">
                 <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
             </NavLink>
         </div>
@@ -23,23 +23,22 @@
 
                 <AuthorizeView Roles="Staff, Admin" Context="roleContext">
                     <div class="nav-item px-3">
-                        <NavLink class="nav-link" href="customers">
+                        <NavLink class="nav-link" href="/customers">
                             <span class="bi bi-people-fill-nav-menu" aria-hidden="true"></span> Customers
                         </NavLink>
                     </div>
                 </AuthorizeView>
 
                 <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="mortgagecases">
+                    <NavLink class="nav-link" href="/mortgagecases">
                         <span class="bi bi-cash-coin-nav-menu" aria-hidden="true"></span> Mortgage Cases
                     </NavLink>
                 </div>
 
-
                 <div class="nav-item px-3">
-                    <form action="Account/Logout" method="post">
+                    <form action="/Account/Logout" method="post">
                         <AntiforgeryToken />
-                        <input type="hidden" name="ReturnUrl" value="@currentUrl" />
+                        <input type="hidden" name="ReturnUrl" value="/" />
                         <button type="submit" class="nav-link">
                             <span class="bi bi-arrow-bar-left-nav-menu" aria-hidden="true"></span> Logout
                         </button>
@@ -50,12 +49,12 @@
             <NotAuthorized>
 
                 <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="Account/Register">
+                    <NavLink class="nav-link" href="/Account/Register">
                         <span class="bi bi-person-nav-menu" aria-hidden="true"></span> Register
                     </NavLink>
                 </div>
                 <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="Account/Login">
+                    <NavLink class="nav-link" href="/Account/Login">
                         <span class="bi bi-person-badge-nav-menu" aria-hidden="true"></span> Login
                     </NavLink>
                 </div>
@@ -65,22 +64,11 @@
 </div>
 
 @code {
-    private string? currentUrl;
-
     protected override void OnInitialized()
     {
-        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
-        NavigationManager.LocationChanged += OnLocationChanged;
-    }
-
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
-    {
-        currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
-        StateHasChanged();
     }
 
     public void Dispose()
     {
-        NavigationManager.LocationChanged -= OnLocationChanged;
     }
 }

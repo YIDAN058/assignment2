@@ -1,8 +1,9 @@
 ﻿@page "/mortgagecases/create"
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Customer")]
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.EntityFrameworkCore
 @using assignment2.Data
+@using assignment2.Services
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IHttpContextAccessor HttpContextAccessor
@@ -28,55 +29,55 @@
         Please update and save your customer profile before creating a mortgage case.
     </div>
 }
+
 @if (!string.IsNullOrEmpty(errorMessage))
 {
     <div class="alert alert-danger">@errorMessage</div>
 }
 
 <hr />
+
 <div class="row">
     <div class="col-md-4">
         <form method="post" @formname="create">
             <AntiforgeryToken />
 
-                <div class="mb-3">
-                    <label for="customerid" class="form-label">Select Customer:</label>
-                    <select id="customerid" name="CustomerId" class="form-control">
-                        <option value="0">-- Select a Customer --</option>
-                        @if (customers != null)
+            <div class="mb-3">
+                <label for="customerid" class="form-label">Select Customer:</label>
+                <select id="customerid" name="CustomerId" class="form-control">
+                    <option value="0">-- Select a Customer --</option>
+                    @if (customers != null)
+                    {
+                        @foreach (var cust in customers)
                         {
-                            @foreach (var cust in customers)
-                            {
-                                <option value="@cust.Id">@cust.Name</option>
-                            }
+                            <option value="@cust.Id">@cust.Name</option>
                         }
-                    </select>
-                </div>
+                    }
+                </select>
+            </div>
 
-                <div class="mb-3">
-                    <label for="amount" class="form-label">Amount:</label>
-                    <input id="amount" type="number" name="Amount" class="form-control" step="0.01" />
-                </div>
+            <div class="mb-3">
+                <label for="amount" class="form-label">Amount:</label>
+                <input id="amount" type="number" name="Amount" class="form-control" step="0.01" />
+            </div>
 
-                @if (hasCustomerProfile)
-                {
-                    <button type="submit" class="btn btn-primary">Create</button>
-                }
-            </form>
+            @if (hasCustomerProfile)
+            {
+                <button type="submit" class="btn btn-primary">Create</button>
+            }
+        </form>
     </div>
 </div>
 
-<div>
+<div class="mt-3">
     <a href="/mortgagecases">Back to List</a>
 </div>
 
 @code {
-
     private string? errorMessage;
-    private bool hasCustomerProfile = true;
     private string? successMessage;
-
-	private List<Customer>? customers;
+    private bool hasCustomerProfile = false;
+    private List<Customer>? customers;
 
     protected override async Task OnInitializedAsync()
     {
@@ -87,28 +88,15 @@
 
         if (user != null)
         {
-            if (await UserManager.IsInRoleAsync(user, "Staff") || await UserManager.IsInRoleAsync(user, "Admin"))
-            {
-                hasCustomerProfile = true;
-            }
-            else
-            {
-                hasCustomerProfile = await context.Customers.AnyAsync(c => c.Email == user.Email);
-            }
-        }
-        if (user != null && await UserManager.IsInRoleAsync(user, "Customer"))
-        {
             var myCustomer = await context.Customers
                 .FirstOrDefaultAsync(c => c.Email == user.Email);
 
+            hasCustomerProfile = myCustomer != null;
             customers = myCustomer != null
                 ? new List<Customer> { myCustomer }
                 : new List<Customer>();
         }
-        else
-        {
-            customers = await context.Customers.ToListAsync();
-        }
+
         var httpContext = HttpContextAccessor.HttpContext;
         if (httpContext != null && HttpMethods.IsPost(httpContext.Request.Method))
         {
@@ -116,44 +104,31 @@
         }
     }
 
-    // To protect from overposting attacks, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
-
     private async Task SaveMortgageCase(HttpContext httpContext)
     {
         if (!hasCustomerProfile) return;
 
         var form = await httpContext.Request.ReadFormAsync();
-
         var amountText = form["Amount"].ToString();
-        var customerIdText = form["CustomerId"].ToString();
 
-        if (!decimal.TryParse(amountText, out var amount) || amount <= 0)
+        if (!decimal.TryParse(amountText, out var amount) ||
+            !MortgageValidator.IsValidAmount(amount))
         {
             errorMessage = "Amount must be positive.";
             return;
         }
-
-        int.TryParse(customerIdText, out var customerId);
 
         using var context = DbFactory.CreateDbContext();
 
         var authState = await AuthProvider.GetAuthenticationStateAsync();
         var user = await UserManager.GetUserAsync(authState.User);
 
-        if (user != null && await UserManager.IsInRoleAsync(user, "Customer"))
-        {
-            var myCustomer = await context.Customers
-                .FirstOrDefaultAsync(c => c.Email == user.Email);
+        var myCustomer = await context.Customers
+            .FirstOrDefaultAsync(c => c.Email == user!.Email);
 
-            if (myCustomer != null)
-            {
-                customerId = myCustomer.Id;
-            }
-        }
-
-        if (customerId <= 0)
+        if (myCustomer == null)
         {
-            errorMessage = "Please select a customer.";
+            errorMessage = "Customer profile not found.";
             return;
         }
 
@@ -161,12 +136,13 @@
         {
             var mortgage = new MortgageCase
             {
-                CustomerId = customerId,
+                CustomerId = myCustomer.Id,
                 Amount = amount
             };
 
             context.MortgageCases.Add(mortgage);
             await context.SaveChangesAsync();
+
             errorMessage = null;
             successMessage = "Mortgage case created successfully.";
         }
